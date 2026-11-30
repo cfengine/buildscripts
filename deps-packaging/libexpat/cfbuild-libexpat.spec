@@ -1,4 +1,4 @@
-%define expat_version 2.10.0
+%define expat_version 2.11.0
 
 Summary: CFEngine Build Automation -- libexpat
 Name: cfbuild-libexpat
