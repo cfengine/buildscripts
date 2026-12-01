@@ -56,6 +56,12 @@ install: build
 	rm -rf $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/secrets.txt
 	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/public/scripts/package.json
 	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/public/scripts/package-lock.json
+	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/api/composer.json
+	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/api/composer.lock
+	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/api/vendor/composer/installed.json
+	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/ldap/composer.json
+	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/ldap/composer.lock
+	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/ldap/vendor/composer/installed.json
 	rm -rf $(CURDIR)/debian/tmp$(PREFIX)/httpd/htdocs/index.html
 
 # Change mode in MP from development to production and change the session key
