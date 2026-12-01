@@ -117,6 +117,12 @@ rm -rf $RPM_BUILD_ROOT%prefix/share/GUI/unit_test.php
 rm -rf $RPM_BUILD_ROOT%prefix/share/GUI/secrets.txt
 rm -f $RPM_BUILD_ROOT%prefix/share/GUI/public/scripts/package.json
 rm -f $RPM_BUILD_ROOT%prefix/share/GUI/public/scripts/package-lock.json
+rm -rf $RPM_BUILD_ROOT%prefix/share/GUI/public/scripts/src
+rm -f $RPM_BUILD_ROOT%prefix/share/GUI/public/scripts/tsconfig.json
+rm -f $RPM_BUILD_ROOT%prefix/share/GUI/public/scripts/webpack.config.js
+rm -f $RPM_BUILD_ROOT%prefix/share/GUI/public/scripts/eslint.config.js
+rm -f $RPM_BUILD_ROOT%prefix/share/GUI/public/scripts/.prettierrc.mjs
+rm -f $RPM_BUILD_ROOT%prefix/share/GUI/public/scripts/.prettierignore
 rm -f $RPM_BUILD_ROOT%prefix/share/GUI/api/composer.json
 rm -f $RPM_BUILD_ROOT%prefix/share/GUI/api/composer.lock
 rm -f $RPM_BUILD_ROOT%prefix/share/GUI/api/vendor/composer/installed.json
