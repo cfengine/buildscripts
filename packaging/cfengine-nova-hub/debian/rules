@@ -56,6 +56,12 @@ install: build
 	rm -rf $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/secrets.txt
 	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/public/scripts/package.json
 	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/public/scripts/package-lock.json
+	rm -rf $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/public/scripts/src
+	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/public/scripts/tsconfig.json
+	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/public/scripts/webpack.config.js
+	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/public/scripts/eslint.config.js
+	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/public/scripts/.prettierrc.mjs
+	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/public/scripts/.prettierignore
 	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/api/composer.json
 	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/api/composer.lock
 	rm -f $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/api/vendor/composer/installed.json
