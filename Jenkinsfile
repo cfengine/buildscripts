@@ -67,17 +67,17 @@ def refspec() {
 }
 
 // Publishes output/<subdir> to buildcache, which serves it from
-// packages/build-in-container/. Nothing consumes these yet: the tests still use
-// the packages testing-pr builds.
+// packages/build-in-container/. From 3.30, nightlies and releases are made from
+// these. The tests still use the packages testing-pr builds.
 //
 // buildcache picks up whatever appears in /home/jenkins/output, so we upload to
 // /home/jenkins/upload and move the tree over once every file has arrived.
 def publishPackages(String subdir) {
   if (!params.PACKAGE_UPLOAD_DIRECTORY?.trim()) { return }
 
-  // Not 'nightly-pipeline' anywhere in the name: buildcache makes a release out
-  // of a directory whose name has it, and we do not want to release these
-  // packages yet.
+  // Not 'nightly-pipeline' anywhere in the name: buildcache releases a directory
+  // whose name has it with the legacy release.py. These are released by a rule
+  // of their own, which reads the build tag inside the directory.
   def staging = "build-in-container-${subdir}-${env.BUILD_NUMBER}"
   def remote = "upload/${staging}/build-in-container/${params.PACKAGE_UPLOAD_DIRECTORY.trim()}"
 
