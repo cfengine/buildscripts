@@ -1,4 +1,4 @@
-%define lmdb_version 1.0.3
+%define lmdb_version 1.0.4
 
 Summary: CFEngine Build Automation -- lmdb
 Name: cfbuild-lmdb
