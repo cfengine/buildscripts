@@ -47,6 +47,7 @@ install: build
 	chmod 700 $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/api/dc-scripts/*.sh
 	cp -R $(BASEDIR)/nova/api/http/.htaccess $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/api
 	cp -R $(BASEDIR)/enterprise/misc/solaris_admin_files $(CURDIR)/debian/tmp$(PREFIX)/share/solaris_admin_files
+	rm -rf $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/.git
 	rm -rf $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/tests
 	rm -rf $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/api/tests
 	rm -rf $(CURDIR)/debian/tmp$(PREFIX)/share/GUI/ldap/tests
