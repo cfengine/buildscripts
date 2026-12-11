@@ -6,11 +6,10 @@
 // and every pull request, each running its own copy of this file. Nothing in
 // infra defines the job.
 
-// Returns the labels to build. build-scripts/labels.txt decides what a branch
-// builds. readTrusted reads it from the revision this job is for, without
-// cloning the repo.
-def selectedLabels() {
-  def sel = readTrusted('build-scripts/labels.txt').readLines()
+// Returns the labels to build, from the content of build-scripts/labels.txt,
+// which decides what a branch builds.
+def selectedLabels(String labelsTxt) {
+  def sel = labelsTxt.readLines()
       .collect { it.trim() }
       .findAll { it.startsWith('PACKAGES_') && it ==~ params.LABEL_FILTER }
   if (!sel) {
@@ -68,17 +67,19 @@ def refspec() {
 
 // Publishes output/<subdir> to buildcache, which serves it from
 // packages/build-in-container/. From 3.30, nightlies and releases are made from
-// these. The tests still use the packages testing-pr builds.
+// these. The tests still use the packages testing-pr builds. sourceFiles is
+// what to publish from output/, by default all of output/<subdir>; name is only
+// used to name the upload.
 //
 // buildcache picks up whatever appears in /home/jenkins/output, so we upload to
 // /home/jenkins/upload and move the tree over once every file has arrived.
-def publishPackages(String subdir) {
+def publishPackages(String name, String sourceFiles = "output/${name}/**") {
   if (!params.PACKAGE_UPLOAD_DIRECTORY?.trim()) { return }
 
   // Not 'nightly-pipeline' anywhere in the name: buildcache releases a directory
   // whose name has it with the legacy release.py. These are released by a rule
   // of their own, which reads the build tag inside the directory.
-  def staging = "build-in-container-${subdir}-${env.BUILD_NUMBER}"
+  def staging = "build-in-container-${name}-${env.BUILD_NUMBER}"
   def remote = "upload/${staging}/build-in-container/${params.PACKAGE_UPLOAD_DIRECTORY.trim()}"
 
   sshPublisher(
@@ -90,7 +91,7 @@ def publishPackages(String subdir) {
           configName: 'buildcache.cfengine.com',
           verbose: true,
           transfers: [sshTransfer(
-              sourceFiles: "output/${subdir}/**",
+              sourceFiles: sourceFiles,
               removePrefix: 'output',
               remoteDirectory: remote,
               execCommand: "mkdir -p output && mv 'upload/${staging}' output/",
@@ -213,7 +214,20 @@ pipeline {
       agent { label 'MASTER_x86_64_linux' }
       steps {
         script {
-          labels.addAll(selectedLabels())
+          // readTrusted reads it from the revision this job is for, without
+          // cloning the repo.
+          def labelsTxt = readTrusted('build-scripts/labels.txt')
+          labels.addAll(selectedLabels(labelsTxt))
+
+          // Publish labels.txt as is, unfiltered by LABEL_FILTER. It is the
+          // single source of truth for the labels a build must have: cfengine
+          // dev release on buildcache refuses to release the build until it has
+          // packages for all of them. First, so it is there before any label.
+          if (params.PACKAGE_UPLOAD_DIRECTORY?.trim()) {
+            cleanWs(deleteDirs: true, notFailBuild: true)
+            writeFile file: 'output/labels.txt', text: labelsTxt
+            publishPackages('labels', 'output/labels.txt')
+          }
           def repos = reposFor(params.PROJECT)
           echo "Building ${labels.size()} labels:\n  ${labels.join('\n  ')}"
 
