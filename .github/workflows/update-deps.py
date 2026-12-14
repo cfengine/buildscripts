@@ -418,9 +418,17 @@ def update_protobuf(root):
 
     # protobuf releases do not ship .sha256 files, so we determine the latest
     # version from the GitHub releases API and compute the checksums ourselves.
-    release = requests.get(
-        "https://api.github.com/repos/protocolbuffers/protobuf/releases/latest"
-    ).json()
+    # Authenticate to avoid the low rate limit for anonymous requests
+    headers = {}
+    token = os.environ.get("GH_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    response = requests.get(
+        "https://api.github.com/repos/protocolbuffers/protobuf/releases/latest",
+        headers=headers,
+    )
+    response.raise_for_status()
+    release = response.json()
     new_version = release["tag_name"].lstrip("v")
     log.debug(f"Most recent protobuf version is {new_version}")
 
