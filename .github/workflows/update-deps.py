@@ -416,11 +416,18 @@ def update_protobuf(root):
     old_version = re.search(r"version=([0-9]+\.[0-9]+)", content).group(1)
     log.debug(f"Found version {old_version} in '{filename}'")
 
-    # protobuf releases do not ship .sha256 files, so we determine the latest
-    # version from the GitHub releases API and compute the checksums ourselves.
-    release = requests.get(
-        "https://api.github.com/repos/protocolbuffers/protobuf/releases/latest"
-    ).json()
+    # Get the latest version and asset checksums from the GitHub releases API
+    # Authenticate to avoid the low rate limit for anonymous requests
+    headers = {}
+    token = os.environ.get("GH_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    response = requests.get(
+        "https://api.github.com/repos/protocolbuffers/protobuf/releases/latest",
+        headers=headers,
+    )
+    response.raise_for_status()
+    release = response.json()
     new_version = release["tag_name"].lstrip("v")
     log.debug(f"Most recent protobuf version is {new_version}")
 
@@ -430,26 +437,19 @@ def update_protobuf(root):
         )
         return
 
-    base_url = (
-        f"https://github.com/protocolbuffers/protobuf/releases/download/v{new_version}"
-    )
+    digests = {asset["name"]: asset.get("digest") for asset in release["assets"]}
     for arch in ["linux-x86_64", "linux-aarch_64"]:
         marker = re.escape(f"protoc-${{version}}-{arch}.zip")
         match = re.search(marker + r"\s*\n\s*\w+=([0-9a-f]{64})", content)
         old_sha = match.group(1)
 
         zipfile = f"protoc-{new_version}-{arch}.zip"
-        path = os.path.join("/tmp", zipfile)
-        if not os.path.exists(path):
-            url = f"{base_url}/{zipfile}"
-            log.debug(f"Fetching URL '{url}'")
-            urllib.request.urlretrieve(url, path)
-
-        sha = hashlib.sha256()
-        with open(path, "rb") as f:
-            sha.update(f.read())
-        new_sha = sha.hexdigest()
-        log.debug(f"Computed new SHA '{new_sha}' for '{zipfile}'")
+        digest = digests.get(zipfile) or ""
+        if not digest.startswith("sha256:"):
+            log.error(f"No SHA-256 digest for '{zipfile}' in release")
+            exit(1)
+        new_sha = digest.removeprefix("sha256:")
+        log.debug(f"Found SHA '{new_sha}' for '{zipfile}'")
 
         content = content.replace(old_sha, new_sha, 1)
 
