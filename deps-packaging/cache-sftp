@@ -84,6 +84,9 @@ print_usage() {
         echo "$MYNAME putdir   <dirname> <filenames>..."
         echo "    Stores new package in cache. refuses to do that if package already exists"
         echo
+        echo "$MYNAME listdirs <pattern>"
+        echo "    Lists the stored dirnames matching the glob pattern, newest first"
+        echo
         echo "$MYNAME getfile  <filename>"
         echo "    Get filename from remote cache to CWD"
         echo
@@ -221,6 +224,22 @@ main() {
             mv "$tmpfile" "$filename"
             retval=$? # most likely 0
         fi
+        ;;
+    listdirs)
+        # For looking up a dir when only a prefix of its name is known
+        pattern=$1
+        if [ -z "$pattern" ] || [ -n "$2" ]; then
+            fatal "$MYNAME $cmd:  requires exactly one glob pattern as argument" 2
+        fi
+
+        # sftp echoes each batch command as "sftp> ...", so drop that, and
+        # the leading path from each match. Finding nothing is a miss, not
+        # an error.
+        retval=0
+        # shellcheck disable=SC2086 # SSH_ARGS must be word split
+        echo "ls -1t $REMOTE_CACHEDIR/dirs/$pattern" |
+            sftp $SSH_ARGS -q -b - "$CACHE_HOST" 2>/dev/null |
+            grep -v '^sftp>' | sed 's|.*/||'
         ;;
     putfile)
         [ $# != 1 ] && fatal "$MYNAME $cmd: needs 1 filename argument, got $#" 2
