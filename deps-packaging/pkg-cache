@@ -57,6 +57,9 @@ exit_usage() {
     echo "$MYNAME putpkg  <pkg>-<version> <pkgfiles>..."
     # TODO decide to overwrite or not? probably yes...
     echo "    writes all pkgfiles to the local and remote cache; TODO OVERWRITE OR NOT?"
+    echo "$MYNAME newestpkg  <prefix>"
+    echo "    prints the name of the newest package starting with prefix, looking"
+    echo "    in the local cache first, then the sftp cache; prints nothing if none"
     echo "$MYNAME listfile  <filename>"
     echo "    given a filename without slashes, the output is the local full"
     echo "    pathname after it's fetched from remote, if needed"
@@ -138,6 +141,27 @@ listpkgfiles)
 
     if [ -d "$pkg_cache_dir" ]; then
         echo "$pkg_cache_dir"/*
+    fi
+    ;;
+newestpkg)
+    if [ -z "$1" ] || [ -n "$2" ] || echo "$1" | grep_q '[/ ]'; then
+        fatal "$MYNAME $cmd:  requires exactly one package name prefix as argument with no slashes or spaces"
+    fi
+    prefix="$1"
+
+    # A local hit saves a trip to the sftp server
+    # ls sorts newest first; cache dirnames never contain spaces
+    # shellcheck disable=SC2045
+    for pkg_cache_dir in $(ls -1td "$PKGS_CACHEDIR/$label/$prefix"* 2>/dev/null); do
+        rmdir_if_bogus "$pkg_cache_dir"
+        if [ -d "$pkg_cache_dir" ]; then
+            basename "$pkg_cache_dir"
+            exit 0
+        fi
+    done
+
+    if [ "$CACHE_IS_ONLY_LOCAL" = no ]; then
+        cache-sftp listdirs "$label/$prefix*" | head -n 1
     fi
     ;;
 putfile)
