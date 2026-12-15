@@ -178,6 +178,21 @@ def image_arch(ref):
     return result.stdout.strip()
 
 
+def image_id(ref):
+    """Return a short ID of a locally-present image's content.
+
+    A pulled image's ID is the digest of its content, so every host that pulls
+    the same image gets the same ID, and a rebuilt image gets a new one.
+    """
+    result = subprocess.run(
+        ["docker", "image", "inspect", "--format", "{{.Id}}", ref],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return result.stdout.strip().split(":", 1)[-1][:12]
+
+
 def image_provides_arch(ref, arch):
     """Check whether a locally-present image matches the requested arch.
 
@@ -466,6 +481,10 @@ def run_container(args, image_tag, source_dir, script_dir, label):
         # JOB_BASE_NAME is used by deps-packaging/pkg-cache to derive the cache
         # label. Format: "label=<value>".
         cmd.extend(["-e", f"JOB_BASE_NAME=label={label}"])
+        # Dependencies built in one image can differ from those built in
+        # another, so install-dependencies keys its cache lookups on the image
+        # too. See install-dependencies for how this is shared with testing-pr.
+        cmd.extend(["-e", f"DEPS_CACHE_IMAGE_ID={image_id(image_tag)}"])
 
     # The remote dependency cache is reachable by publickey only, and pkg-cache
     # aborts the build if an upload fails, so it stays off unless a key was

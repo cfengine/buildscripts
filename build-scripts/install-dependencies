@@ -206,8 +206,23 @@ for dep in $DEPS; do
         continue
     fi
 
+    # Packages built in one container image can differ from those built in
+    # another, so the cache keys name the image. Only container builds
+    # (build-in-container.py sets DEPS_CACHE_IMAGE_ID) fill the cache. Other
+    # builds, e.g. testing-pr, need not be reproducible: they reuse whatever
+    # the newest image built, and build the rest without caching it.
+    if [ -n "$DEPS_CACHE_IMAGE_ID" ]; then
+        cache_key="$dep-$version+img$DEPS_CACHE_IMAGE_ID"
+    else
+        cache_key=$(pkg-cache newestpkg "$dep-$version+img")
+    fi
+
     # FETCH dependency packages if needed
-    package_files=$(pkg-cache listpkgfiles "$dep-$version")
+    package_files=
+    built_files=
+    if [ -n "$cache_key" ]; then
+        package_files=$(pkg-cache listpkgfiles "$cache_key")
+    fi
 
     # If package cache did not have the packages
     if [ -z "$package_files" ]; then
@@ -230,24 +245,29 @@ for dep in $DEPS; do
             fatal "Empty output dir after building dependency: $dep"
         fi
 
-        # CACHE the newly built package
-        log_debug "Caching package $dep..."
-        # shellcheck disable=SC2086
-        # > Double quote to prevent globbing and word splitting.
-        # We want word splitting
-        pkg-cache putpkg "$dep-$version" $package_files
+        if [ -n "$DEPS_CACHE_IMAGE_ID" ]; then
+            # CACHE the newly built package
+            log_debug "Caching package $dep..."
+            # shellcheck disable=SC2086
+            # > Double quote to prevent globbing and word splitting.
+            # We want word splitting
+            pkg-cache putpkg "$cache_key" $package_files
 
-        # CLEAN UP
-        log_debug "Removing package files for $dep..."
-        # shellcheck disable=SC2086
-        # > Double quote to prevent globbing and word splitting.
-        # We want word splitting
-        rm -f $package_files
+            # CLEAN UP
+            log_debug "Removing package files for $dep..."
+            # shellcheck disable=SC2086
+            # > Double quote to prevent globbing and word splitting.
+            # We want word splitting
+            rm -f $package_files
 
-        # Now the package should be in the local cache
-        package_files=$(pkg-cache listpkgfiles "$dep-$version")
-        if [ -z "$package_files" ]; then
-            fatal "Cache did not find package after putpkg"
+            # Now the package should be in the local cache
+            package_files=$(pkg-cache listpkgfiles "$cache_key")
+            if [ -z "$package_files" ]; then
+                fatal "Cache did not find package after putpkg"
+            fi
+        else
+            log_debug "Not caching package $dep, only container builds do"
+            built_files=$package_files
         fi
     fi
 
@@ -257,6 +277,10 @@ for dep in $DEPS; do
     # > Double quote to prevent globbing and word splitting.
     # We want word splitting
     install_pkg_files $package_files
+
+    # CLEAN UP packages that were built but not cached
+    # shellcheck disable=SC2086
+    rm -f $built_files
 
     # keep 50 most recent packages to preserve disk space
     pkg-cache keep_newest 50
