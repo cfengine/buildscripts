@@ -206,8 +206,25 @@ for dep in $DEPS; do
         continue
     fi
 
+    # Packages built in one container image can differ from those built in
+    # another, so the cache keys name the image. Only container builds
+    # (build-in-container.py sets DEPS_CACHE_IMAGE_ID) fill the shared cache.
+    # Other builds, e.g. testing-pr, need not be reproducible: they reuse
+    # whatever the newest image built. What they build themselves is cached
+    # locally only, so later steps of the same Jenkins build can reuse it.
+    only_local=${CACHE_IS_ONLY_LOCAL:-no}
+    if [ -n "$DEPS_CACHE_IMAGE_ID" ]; then
+        cache_key="$dep-$version+img$DEPS_CACHE_IMAGE_ID"
+    else
+        cache_key=$(pkg-cache newestpkg "$dep-$version+img")
+        if [ -z "$cache_key" ]; then
+            cache_key="$dep-$version+build$BUILD_NUMBER"
+            only_local=yes
+        fi
+    fi
+
     # FETCH dependency packages if needed
-    package_files=$(pkg-cache listpkgfiles "$dep-$version")
+    package_files=$(CACHE_IS_ONLY_LOCAL=$only_local pkg-cache listpkgfiles "$cache_key")
 
     # If package cache did not have the packages
     if [ -z "$package_files" ]; then
@@ -235,7 +252,7 @@ for dep in $DEPS; do
         # shellcheck disable=SC2086
         # > Double quote to prevent globbing and word splitting.
         # We want word splitting
-        pkg-cache putpkg "$dep-$version" $package_files
+        CACHE_IS_ONLY_LOCAL=$only_local pkg-cache putpkg "$cache_key" $package_files
 
         # CLEAN UP
         log_debug "Removing package files for $dep..."
@@ -245,7 +262,7 @@ for dep in $DEPS; do
         rm -f $package_files
 
         # Now the package should be in the local cache
-        package_files=$(pkg-cache listpkgfiles "$dep-$version")
+        package_files=$(CACHE_IS_ONLY_LOCAL=$only_local pkg-cache listpkgfiles "$cache_key")
         if [ -z "$package_files" ]; then
             fatal "Cache did not find package after putpkg"
         fi
