@@ -18,33 +18,28 @@
 #
 # Good luck.
 
-
-. `dirname "$0"`/../build-scripts/functions
-set +e                                                   # errors are OK
+. $(dirname "$0")/../build-scripts/functions
+set +e # errors are OK
 #set -x                                                  # for debugging
 
-
-MYNAME=`basename $0`
+MYNAME=$(basename $0)
 CACHE_HOST=jenkins_sftp_cache@build-artifacts-cache.cloud.cfengine.com
 REMOTE_CACHEDIR="buildscripts_cache"
 SSH_ARGS="-o GSSAPIAuthentication=no -o PreferredAuthentications=publickey"
 ssh_major_version=$(ssh -V 2>&1 | sed 's/OpenSSH_\([0-9]\+\).*$/\1/')
 if [ $ssh_major_version -gt 6 ]; then
-  SSH_ARGS="$SSH_ARGS -oPubkeyAcceptedKeyTypes=+ssh-rsa"
+    SSH_ARGS="$SSH_ARGS -oPubkeyAcceptedKeyTypes=+ssh-rsa"
 fi
 
+sftp -b - </dev/null 2>&1 |
+    fgrep 'No such file or directory (-)' >/dev/null
 
-sftp -b -  </dev/null  2>&1  \
-    |  fgrep 'No such file or directory (-)'  >/dev/null
-
-if [ $? = 0 ]                                     # old version detected
-then
+if [ $? = 0 ]; then # old version detected
     log_info "This host has a very old SFTP client, taking countermeasures ..."
     SFTP_IS_OLD=1
 else
     SFTP_IS_OLD=0
 fi
-
 
 # Feed the SFTP command with a commands script in standard
 # input. Any command that fails will cause sftp to return error, unless
@@ -54,60 +49,51 @@ fi
 # accept '-' to indicate stdin, script commands can't be prefixed with
 # '-' and the return code of sftp is always zero even if some of the
 # script commands failed.
-sftp_stdin()
-{
+sftp_stdin() {
     # ssh -vvv $SSH_ARGS $CACHE_HOST hostname # for debugging ssh problems, will break the build at this point but give good information
-    if [ $SFTP_IS_OLD = 1 ]
-    then
+    if [ $SFTP_IS_OLD = 1 ]; then
         # Remove leading dash from input script lines
-        sed 's/^ *-//'  \
-            | sftp $SSH_ARGS  $CACHE_HOST  1>&2
+        sed 's/^ *-//' |
+            sftp $SSH_ARGS $CACHE_HOST 1>&2
         # return most likely zero since it can't detect failed script
         # commands anyway
         return
     else
-        sftp $SSH_ARGS -b -  $CACHE_HOST  1>&2
+        sftp $SSH_ARGS -b - $CACHE_HOST 1>&2
         return
     fi
 }
 
-
 # Print sftp commands that remove the putdir upload dir tmp/$tmpdir.
 # All are prefixed with '-', since the dir is gone after a successful
 # rename.
-cleanup_tmpdir_cmds()
-{
-    for f in $dirfiles
-    do
-        echo "-rm tmp/$tmpdir/`basename $f`"
+cleanup_tmpdir_cmds() {
+    for f in $dirfiles; do
+        echo "-rm tmp/$tmpdir/$(basename $f)"
     done
     echo "-rm tmp/$tmpdir/.DONE"
     echo "-rmdir tmp/$tmpdir"
 }
 
-
-print_usage()
-{
+print_usage() {
     (
-    exec >&2
-    echo "$MYNAME getdir   <dirname>"
-    echo "    Fetches all packages related to the version requested, writes them to CWD"
-    echo
-    echo "$MYNAME putdir   <dirname> <filenames>..."
-    echo "    Stores new package in cache. refuses to do that if package already exists"
-    echo
-    echo "$MYNAME getfile  <filename>"
-    echo "    Get filename from remote cache to CWD"
-    echo
-    echo "$MYNAME putfile  <filename>"
-    echo
+        exec >&2
+        echo "$MYNAME getdir   <dirname>"
+        echo "    Fetches all packages related to the version requested, writes them to CWD"
+        echo
+        echo "$MYNAME putdir   <dirname> <filenames>..."
+        echo "    Stores new package in cache. refuses to do that if package already exists"
+        echo
+        echo "$MYNAME getfile  <filename>"
+        echo "    Get filename from remote cache to CWD"
+        echo
+        echo "$MYNAME putfile  <filename>"
+        echo
     )
 }
 
-
-main()
-{
-    retval=73                                       # failure by default
+main() {
+    retval=73 # failure by default
 
     cmd=$1
     shift
@@ -115,31 +101,28 @@ main()
     case "$cmd" in
     getdir)
         dirname=$1
-        if [ x$dirname = x ]  ||  [ x"$2" != x ]
-        then
-            fatal  "$MYNAME $cmd:  requires exactly one word as argument: dirname"  2
+        if [ x$dirname = x ] || [ x"$2" != x ]; then
+            fatal "$MYNAME $cmd:  requires exactly one word as argument: dirname" 2
         fi
 
         # Canonicalised dirname
-        canondirname=`echo $dirname | sed 's|/|_|g'`
+        canondirname=$(echo $dirname | sed 's|/|_|g')
 
-        tmpdir=`mktempdir $MYNAME.$cmd.$canondirname.tmp-XXXX`  ||  fatal "mktempdir failure"
+        tmpdir=$(mktempdir $MYNAME.$cmd.$canondirname.tmp-XXXX) || fatal "mktempdir failure"
 
-        if cd $tmpdir
-        then
+        if cd $tmpdir; then
 
             echo "
                 cd $REMOTE_CACHEDIR/dirs/$dirname
                 get *
                 get .DONE
-                "  |  sftp_stdin
+                " | sftp_stdin
             retval=$?
 
             # Is the download complete and are the files stored properly on the server?
-            if [ $retval = 0 ]  &&  [ -f .DONE ]  &&  [ `ls | wc -l` -gt 0 ]
-            then                                                        # success
-                mv * .DONE  ../
-                retval=$?              # most likely 0
+            if [ $retval = 0 ] && [ -f .DONE ] && [ $(ls | wc -l) -gt 0 ]; then # success
+                mv * .DONE ../
+                retval=$? # most likely 0
             else
                 rm -f * .DONE
                 # Any failure is considered "successful lookup but failed to
@@ -151,18 +134,18 @@ main()
         fi
         ;;
     putdir)
-        echo "$1" | grep_q ' '  &&  fatal "$MYNAME $cmd:  no spaces allowed for dirname"  2
+        echo "$1" | grep_q ' ' && fatal "$MYNAME $cmd:  no spaces allowed for dirname" 2
 
         dirname=$1
         shift
         dirfiles="$@"
-        [ x"$dirfiles" = x ]    &&  fatal "$MYNAME $cmd:  requires at least 2 args: dirname dirfiles..."  2
+        [ x"$dirfiles" = x ] && fatal "$MYNAME $cmd:  requires at least 2 args: dirname dirfiles..." 2
 
         # Canonicalised dirname
-        canondirname=`echo $dirname | sed 's|/|_|g'`
+        canondirname=$(echo $dirname | sed 's|/|_|g')
 
-        tmpdir=`mktempdir $MYNAME.$cmd.$canondirname.tmp-XXXXXXXX`  ||  fatal "mktempdir failure"
-        touch $tmpdir/.DONE                                         ||  fatal "touch failure"
+        tmpdir=$(mktempdir $MYNAME.$cmd.$canondirname.tmp-XXXXXXXX) || fatal "mktempdir failure"
+        touch $tmpdir/.DONE || fatal "touch failure"
 
         # Prefixing an sftp line with '-' causes the sftp script to
         # not abort on error.
@@ -171,84 +154,79 @@ main()
         #   managed to upload the package first.
 
         {
-        echo "
+            echo "
             cd $REMOTE_CACHEDIR/dirs
             -mkdir tmp
             mkdir tmp/$tmpdir
             cd    tmp/$tmpdir
-            `echo $dirfiles | xargs -n1 echo put`
+            $(echo $dirfiles | xargs -n1 echo put)
             put $tmpdir/.DONE
             cd ../..
             "
 
-        # Trim the leaf dir and leaf slash from dirname
-        dirname_parent=`echo $dirname | sed -e 's|/$||' -e 's|[^/]*$||' -e 's|/$||'`
-        if [ x"$dirname_parent" != x ]
-        then
-            # Compose the `mkdir -p` for old sftp versions!
-            d2=""
-            for d in `echo $dirname_parent | tr / ' '`
-            do
-                d2=$d2$d
-                echo "
+            # Trim the leaf dir and leaf slash from dirname
+            dirname_parent=$(echo $dirname | sed -e 's|/$||' -e 's|[^/]*$||' -e 's|/$||')
+            if [ x"$dirname_parent" != x ]; then
+                # Compose the `mkdir -p` for old sftp versions!
+                d2=""
+                for d in $(echo $dirname_parent | tr / ' '); do
+                    d2=$d2$d
+                    echo "
                 -mkdir $d2
                     "
-                d2=$d2/
-            done
-        fi
+                    d2=$d2/
+                done
+            fi
 
-        # ATOMICALLY RENAME AS THE DESTINATION DIRNAME
-        echo "
+            # ATOMICALLY RENAME AS THE DESTINATION DIRNAME
+            echo "
             -rename tmp/$tmpdir $dirname
             "
 
-        # Remove the upload dir if the rename failed, e.g. because
-        # another build host uploaded the package first
-        cleanup_tmpdir_cmds
-        } |  sftp_stdin
+            # Remove the upload dir if the rename failed, e.g. because
+            # another build host uploaded the package first
+            cleanup_tmpdir_cmds
+        } | sftp_stdin
 
         retval=$?
 
         # sftp aborts the batch on the first failed command (e.g. put
         # on a full disk), so clean up in a separate session
-        if [ $retval != 0 ]
-        then
+        if [ $retval != 0 ]; then
             {
-            echo "cd $REMOTE_CACHEDIR/dirs"
-            cleanup_tmpdir_cmds
-            } |  sftp_stdin
+                echo "cd $REMOTE_CACHEDIR/dirs"
+                cleanup_tmpdir_cmds
+            } | sftp_stdin
         fi
 
         rm $tmpdir/.DONE
         ;;
     getfile)
         filename=$1
-        if [ x$filename = x ]  ||  [ x"$2" != x ]  ||  echo $filename | grep_q /
-        then
-            fatal  "$MYNAME $cmd:  requires exactly one file name as argument with no slashes"  2
+        if [ x$filename = x ] || [ x"$2" != x ] || echo $filename | grep_q /; then
+            fatal "$MYNAME $cmd:  requires exactly one file name as argument with no slashes" 2
         fi
 
         tmpfile="$filename.tmp-$$"
 
         echo "
             get $REMOTE_CACHEDIR/files/$filename $tmpfile
-            "  |  sftp_stdin
+            " | sftp_stdin
         retval=$?
         rm_if_empty "$tmpfile"
 
         # Is the download complete?
-        if [ $retval = 0 ]  &&  [ -f "$tmpfile" ]
-        then                                                        # success
+        if [ $retval = 0 ] && [ -f "$tmpfile" ]; then # success
             mv "$tmpfile" "$filename"
-            retval=$?              # most likely 0
+            retval=$? # most likely 0
         fi
         ;;
     putfile)
-        [ $# != 1 ]    &&  fatal  "$MYNAME $cmd: needs 1 filename argument, got $#"  2
-        [ ! -f "$1" ]  &&  fatal  "$MYNAME $cmd $1:  file does not exist"  2
+        [ $# != 1 ] && fatal "$MYNAME $cmd: needs 1 filename argument, got $#" 2
+        [ ! -f "$1" ] && fatal "$MYNAME $cmd $1:  file does not exist" 2
         srcfile=$1
-        dstfile=`basename $srcfile`
-        tmpfile=$dstfile.tmp-`hostname`-$$
+        dstfile=$(basename $srcfile)
+        tmpfile=$dstfile.tmp-$(hostname)-$$
         echo "
             -mkdir $REMOTE_CACHEDIR
             cd $REMOTE_CACHEDIR
@@ -256,7 +234,7 @@ main()
             cd files
             put $srcfile $tmpfile
             -rename $tmpfile $dstfile
-            "  |  sftp_stdin
+            " | sftp_stdin
 
         retval=$?
         ;;
@@ -266,17 +244,14 @@ main()
         ;;
     esac
 
-
     # CLEAN-UP and EXIT
 
-    if [ x"$tmpdir" != x ]  &&  [ -d "$tmpdir" ]
-    then
+    if [ x"$tmpdir" != x ] && [ -d "$tmpdir" ]; then
         # No need for 'rm -rf', tmpdir should already be empty
         rmdir "$tmpdir"
     fi
 
     return $retval
 }
-
 
 main "$@"
