@@ -1107,9 +1107,9 @@ su $MP_APACHE_USER -c "$PREFIX/httpd/php/bin/php $PREFIX/httpd/htdocs/public/ind
 
 # Shut down Apache and Postgres again, because we may need them to start through
 # systemd later.
-FPM_PID_FILE=$PREFIX/httpd/php-fpm.pid
+PHP_FPM_PID_FILE=$PREFIX/httpd/php-fpm.pid
 if [ -f "$PHP_FPM_PID_FILE" ]; then
-  kill -9 $(cat "$PHP_FPM_PID_FILE")
+  kill $(cat "$PHP_FPM_PID_FILE") || true "kill failed, but moving on"
 fi
 $PREFIX/httpd/bin/apachectl stop
 
