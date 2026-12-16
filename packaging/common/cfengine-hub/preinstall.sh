@@ -15,8 +15,11 @@ if is_upgrade; then
     fi
 fi
 
-# When PostgreSQL changes major version we need to migrate. CFEngine 3.27 uses PostgreSQL 18.0 so any version 3.26 or older needs migration.
-if is_upgrade && egrep '^3\.([6-9]|1[0-9]|2[0-6])\.' "$PREFIX/UPGRADED_FROM.txt" >/dev/null && [ -d "$PREFIX/state/pg/data" ]; then
+# When PostgreSQL changes major version we need to migrate: compare the installed
+# version (postgres.bki starts with "# PostgreSQL <major>") with the shipped one.
+pg_installed_major="$(head -n 1 "$PREFIX/share/postgresql/postgres.bki" 2>/dev/null | sed -n -e 's/^# PostgreSQL \([0-9][0-9]*\).*/\1/p')"
+if is_upgrade && [ -d "$PREFIX/state/pg/data" ] &&
+   [ -n "$pg_installed_major" ] && [ "$pg_installed_major" -lt "$POSTGRESQL_MAJOR_VERSION" ]; then
   alias migrating_postgres='true'
 else
   alias migrating_postgres='false'
