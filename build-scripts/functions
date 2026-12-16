@@ -816,7 +816,7 @@ run_and_print_on_failure() {
 configure_or_print_config_log() {
     (
         set +e
-        ./configure "$@" > .$$.configure.log 2>&1
+        ./configure "$@" >.$$.configure.log 2>&1
         rc=$?
         if [ "$rc" != "0" ]; then
             echo "Failed to run ./configure $* in $(pwd)"
