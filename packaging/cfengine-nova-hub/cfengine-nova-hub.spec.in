@@ -147,6 +147,36 @@ sed "s/define('ENVIRONMENT', 'development')/define('ENVIRONMENT','production')/g
 mv $RPM_BUILD_ROOT%prefix/share/GUI/public/index.php.tmp $RPM_BUILD_ROOT%prefix/share/GUI/public/index.php
 rm -f $RPM_BUILD_ROOT%prefix/share/GUI/public/index.php.tmp
 
+# generate separate list files for %files and %config for directories which we slurp "all contents" so we don't have warnings about duplicate files and trouble when upgrading
+(
+  GUI="$(echo %prefix/share/GUI | sed 's,^/,,')"
+  HTTPD_CONF="$(echo %prefix/httpd/conf | sed 's,^/,,')"
+  PHP_LIB="$(echo %prefix/php/lib | sed 's,^/,,')"
+  cd $RPM_BUILD_ROOT
+  dirs="$GUI $HTTPD_CONF $PHP_LIB"
+  for dir in $dirs; do
+    if find "$dir" | grep -qE '[[:space:]*?{}%%]|\[|\]'; then
+      echo "error: unsafe filename under $dir" >&2; exit 1
+    fi
+  done
+
+  # GUI files should be read-only and owned by root
+  echo '%%defattr(400,root,root,400)' > %{_builddir}/gui-files.list
+  # Process directories separately to indicate that they can be empty, thus avoiding conflicts with %config entries during upgrade
+  find $GUI -type d | sed 's|^|%%dir /|' >> %{_builddir}/gui-files.list
+  # Include all files except for config.php (2 cases currently)
+  find $GUI \( -type f -o -type l \) ! -name config.php | sed 's|^|/|' >> %{_builddir}/gui-files.list
+  # include %config files separately
+  # We can change these configuration files as part of masterfiles policy so need to mark as configs
+  find $GUI -type f -name config.php | sed 's|^|%%config(noreplace) /|' > %{_builddir}/gui-config.list
+
+  # include all files in %prefix/httpd/conf except for httpd.conf which will be a %config file
+  find $HTTPD_CONF \( -type f -o -type l \) ! -name httpd.conf | sed 's|^|/|' > %{_builddir}/httpd-files.list
+  find "$HTTPD_CONF" -type f -name httpd.conf | sed 's|^|%%config(noreplace) /|' >> %{_builddir}/httpd-files.list
+
+  # include all files in %prefix/httpd/php/lib except for php.ini which will be a %config file
+)
+
 # NovaBase
 mkdir -p $RPM_BUILD_ROOT%prefix/share/NovaBase
 cp -R $RPM_BUILD_ROOT%prefix/masterfiles $RPM_BUILD_ROOT%prefix/share/NovaBase/masterfiles
@@ -219,7 +249,7 @@ fi
 
 exit 0
 
-%files
+%files -f gui-files.list -f gui-config.list
 
 # Executables
 %defattr(755,root,root,755)
@@ -419,21 +449,13 @@ exit 0
 #postgresql share
 %prefix/share/postgresql/*
 # PostgreSQL log file
-%attr(600,cfpostgres,cfpostgres) /var/log/postgresql.log
 # Only verify owner group mode maj min symlink
 # Don't verify md5, size, mtime
-%verify(not md5 size mtime) /var/log/postgresql.log
+%attr(600,cfpostgres,cfpostgres) %verify(not md5 size mtime) /var/log/postgresql.log
 
 # ENT-2708, ENT-2846
 %defattr(600,root,root,700)
 %prefix/share/db/*.sql
-
-# No-one should need access to anything under share/GUI
-%defattr(400,root,root,400)
-# We can change these configuration files as part of masterfiles policy so need to mark as configs
-%config(noreplace) %prefix/share/GUI/application/config/config.php
-%config(noreplace) %prefix/share/GUI/api/modules/inventory/config/config.php
-%prefix/share/GUI
 
 # Base policy
 %defattr(644,root,root,755)
