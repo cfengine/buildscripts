@@ -67,6 +67,10 @@ echo "BUILT_ON_OS_VERSION=$BUILT_ON_OS_VERSION"
 LMDB_VERSION="$(sed -n -e 's,/$,,' -e 's,.*/LMDB_,,' -e '1p' "$SCRIPTDIR/../../deps-packaging/lmdb/source" 2>/dev/null)"
 echo "LMDB_VERSION=$LMDB_VERSION"
 
+# Shipped PostgreSQL major version (postgresql-19.0 -> 19), compared in cfengine-hub/preinstall.sh.
+POSTGRESQL_MAJOR_VERSION="$(sed -n -e 's,.*postgresql-\([0-9][0-9]*\)\..*,\1,p' "$SCRIPTDIR/../../deps-packaging/postgresql/distfiles" 2>/dev/null)"
+echo "POSTGRESQL_MAJOR_VERSION=$POSTGRESQL_MAJOR_VERSION"
+
 case "$SCRIPT_TYPE" in
   *install)
     include_script "$TEMPLATEDIR/$PKG_TYPE-script-common-install.sh"
