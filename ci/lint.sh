@@ -6,6 +6,7 @@ shellcheck_dirs() {
 }
 
 shellcheck_dirs build-scripts/
+shellcheck_dirs deps-packaging/cache-sftp
 
 # some dirs are "dirty" aka need some work so don't fail on those yet
 shellcheck_dirs ci/ packaging/ || true

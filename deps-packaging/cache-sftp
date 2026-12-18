@@ -18,23 +18,21 @@
 #
 # Good luck.
 
-. $(dirname "$0")/../build-scripts/functions
+. "$(dirname "$0")"/../build-scripts/functions
 set +e # errors are OK
 #set -x                                                  # for debugging
 
-MYNAME=$(basename $0)
+MYNAME=$(basename "$0")
 CACHE_HOST=jenkins_sftp_cache@build-artifacts-cache.cloud.cfengine.com
 REMOTE_CACHEDIR="buildscripts_cache"
 SSH_ARGS="-o GSSAPIAuthentication=no -o PreferredAuthentications=publickey"
 ssh_major_version=$(ssh -V 2>&1 | sed 's/OpenSSH_\([0-9]\+\).*$/\1/')
-if [ $ssh_major_version -gt 6 ]; then
+if [ "$ssh_major_version" -gt 6 ]; then
     SSH_ARGS="$SSH_ARGS -oPubkeyAcceptedKeyTypes=+ssh-rsa"
 fi
 
-sftp -b - </dev/null 2>&1 |
-    fgrep 'No such file or directory (-)' >/dev/null
-
-if [ $? = 0 ]; then # old version detected
+if sftp -b - </dev/null 2>&1 |
+    grep -F 'No such file or directory (-)' >/dev/null; then # old version detected
     log_info "This host has a very old SFTP client, taking countermeasures ..."
     SFTP_IS_OLD=1
 else
@@ -53,13 +51,15 @@ sftp_stdin() {
     # ssh -vvv $SSH_ARGS $CACHE_HOST hostname # for debugging ssh problems, will break the build at this point but give good information
     if [ $SFTP_IS_OLD = 1 ]; then
         # Remove leading dash from input script lines
+        # shellcheck disable=SC2086 # SSH_ARGS must be word split
         sed 's/^ *-//' |
-            sftp $SSH_ARGS $CACHE_HOST 1>&2
+            sftp $SSH_ARGS "$CACHE_HOST" 1>&2
         # return most likely zero since it can't detect failed script
         # commands anyway
         return
     else
-        sftp $SSH_ARGS -b - $CACHE_HOST 1>&2
+        # shellcheck disable=SC2086 # SSH_ARGS must be word split
+        sftp $SSH_ARGS -b - "$CACHE_HOST" 1>&2
         return
     fi
 }
@@ -69,7 +69,7 @@ sftp_stdin() {
 # rename.
 cleanup_tmpdir_cmds() {
     for f in $dirfiles; do
-        echo "-rm tmp/$tmpdir/$(basename $f)"
+        echo "-rm tmp/$tmpdir/$(basename "$f")"
     done
     echo "-rm tmp/$tmpdir/.DONE"
     echo "-rmdir tmp/$tmpdir"
@@ -101,16 +101,16 @@ main() {
     case "$cmd" in
     getdir)
         dirname=$1
-        if [ x$dirname = x ] || [ x"$2" != x ]; then
+        if [ -z "$dirname" ] || [ -n "$2" ]; then
             fatal "$MYNAME $cmd:  requires exactly one word as argument: dirname" 2
         fi
 
         # Canonicalised dirname
-        canondirname=$(echo $dirname | sed 's|/|_|g')
+        canondirname=$(echo "$dirname" | sed 's|/|_|g')
 
-        tmpdir=$(mktempdir $MYNAME.$cmd.$canondirname.tmp-XXXX) || fatal "mktempdir failure"
+        tmpdir=$(mktempdir "$MYNAME.$cmd.$canondirname.tmp-XXXX") || fatal "mktempdir failure"
 
-        if cd $tmpdir; then
+        if cd "$tmpdir"; then
 
             echo "
                 cd $REMOTE_CACHEDIR/dirs/$dirname
@@ -120,11 +120,12 @@ main() {
             retval=$?
 
             # Is the download complete and are the files stored properly on the server?
-            if [ $retval = 0 ] && [ -f .DONE ] && [ $(ls | wc -l) -gt 0 ]; then # success
-                mv * .DONE ../
+            # shellcheck disable=SC2012 # only counting files
+            if [ $retval = 0 ] && [ -f .DONE ] && [ "$(ls | wc -l)" -gt 0 ]; then # success
+                mv ./* .DONE ../
                 retval=$? # most likely 0
             else
-                rm -f * .DONE
+                rm -f ./* .DONE
                 # Any failure is considered "successful lookup but failed to
                 # find package in cache". It's hard to do otherwise.
                 retval=0
@@ -138,14 +139,14 @@ main() {
 
         dirname=$1
         shift
-        dirfiles="$@"
-        [ x"$dirfiles" = x ] && fatal "$MYNAME $cmd:  requires at least 2 args: dirname dirfiles..." 2
+        dirfiles="$*"
+        [ -z "$dirfiles" ] && fatal "$MYNAME $cmd:  requires at least 2 args: dirname dirfiles..." 2
 
         # Canonicalised dirname
-        canondirname=$(echo $dirname | sed 's|/|_|g')
+        canondirname=$(echo "$dirname" | sed 's|/|_|g')
 
-        tmpdir=$(mktempdir $MYNAME.$cmd.$canondirname.tmp-XXXXXXXX) || fatal "mktempdir failure"
-        touch $tmpdir/.DONE || fatal "touch failure"
+        tmpdir=$(mktempdir "$MYNAME.$cmd.$canondirname.tmp-XXXXXXXX") || fatal "mktempdir failure"
+        touch "$tmpdir/.DONE" || fatal "touch failure"
 
         # Prefixing an sftp line with '-' causes the sftp script to
         # not abort on error.
@@ -159,17 +160,17 @@ main() {
             -mkdir tmp
             mkdir tmp/$tmpdir
             cd    tmp/$tmpdir
-            $(echo $dirfiles | xargs -n1 echo put)
+            $(echo "$dirfiles" | xargs -n1 echo put)
             put $tmpdir/.DONE
             cd ../..
             "
 
             # Trim the leaf dir and leaf slash from dirname
-            dirname_parent=$(echo $dirname | sed -e 's|/$||' -e 's|[^/]*$||' -e 's|/$||')
-            if [ x"$dirname_parent" != x ]; then
+            dirname_parent=$(echo "$dirname" | sed -e 's|/$||' -e 's|[^/]*$||' -e 's|/$||')
+            if [ -n "$dirname_parent" ]; then
                 # Compose the `mkdir -p` for old sftp versions!
                 d2=""
-                for d in $(echo $dirname_parent | tr / ' '); do
+                for d in $(echo "$dirname_parent" | tr / ' '); do
                     d2=$d2$d
                     echo "
                 -mkdir $d2
@@ -199,11 +200,11 @@ main() {
             } | sftp_stdin
         fi
 
-        rm $tmpdir/.DONE
+        rm "$tmpdir/.DONE"
         ;;
     getfile)
         filename=$1
-        if [ x$filename = x ] || [ x"$2" != x ] || echo $filename | grep_q /; then
+        if [ -z "$filename" ] || [ -n "$2" ] || echo "$filename" | grep_q /; then
             fatal "$MYNAME $cmd:  requires exactly one file name as argument with no slashes" 2
         fi
 
@@ -225,7 +226,7 @@ main() {
         [ $# != 1 ] && fatal "$MYNAME $cmd: needs 1 filename argument, got $#" 2
         [ ! -f "$1" ] && fatal "$MYNAME $cmd $1:  file does not exist" 2
         srcfile=$1
-        dstfile=$(basename $srcfile)
+        dstfile=$(basename "$srcfile")
         tmpfile=$dstfile.tmp-$(hostname)-$$
         echo "
             -mkdir $REMOTE_CACHEDIR
@@ -246,7 +247,7 @@ main() {
 
     # CLEAN-UP and EXIT
 
-    if [ x"$tmpdir" != x ] && [ -d "$tmpdir" ]; then
+    if [ -n "$tmpdir" ] && [ -d "$tmpdir" ]; then
         # No need for 'rm -rf', tmpdir should already be empty
         rmdir "$tmpdir"
     fi
