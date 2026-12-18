@@ -16,8 +16,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - name: Install CFEngine CLI
+        run: pipx install cfengine
+
       - name: Update platforms.json
-        run: ./build-in-container.py --update-sha
+        run: |
+          ./build-in-container.py --update-sha
+          cfengine format platforms.json
 
       - name: Create pull request
         uses: peter-evans/create-pull-request@v8

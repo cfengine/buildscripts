@@ -277,7 +277,6 @@ bundle agent cfengine_build_host_setup
       "not_in_container"
         expression => not(fileexists("/etc/cfengine-in-container.flag")),
         comment => "We use an explicit flag file that we control to avoid ambiguity about whether we are in a container or not.";
-
 @if minimum_version(3.23)
     # Rust is build dependency for leech2 (gate on ubuntu>=20, debian>=12, redhat>=7)
     ubuntu::
@@ -292,7 +291,6 @@ bundle agent cfengine_build_host_setup
       "leech2_build_toolchain_host"
         expression => version_compare("$(sys.os_version_major)", ">=", "7");
 @endif
-
     any::
       "have_rust" expression => fileexists("/opt/rust/bin/rustc");
       "have_protoc" expression => fileexists("/usr/local/bin/protoc");
@@ -386,6 +384,7 @@ bundle agent cfengine_build_host_setup
         handle => "sshd_restarted",
         contain => in_shell,
         comment => "Reload sshd config with SIGHUP(1) to apply hardened configuration";
+
     have_tmp_mount::
       "mount -o remount,size=5G /tmp"
         comment => "We could check if /tmp was size 5G but not worth the trouble since this remount call just sets the maximum size of the tmpfs in virtual memory.",
