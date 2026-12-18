@@ -275,6 +275,18 @@ fi
 # If that does not work, we abort the installation.
 #
 ensure_php_fpm_terminated() {
+  # php-fpm configured by policy listens on unix sockets, not port 9000, so also find it by its pid file.
+  phpfpmpid=$(cat "$PREFIX/httpd/php-fpm.pid" 2>/dev/null)
+  if [ -n "$phpfpmpid" ] && ps -p "$phpfpmpid" -o args= | grep -q "php-fpm: master process.*cfengine"; then
+    cf_console echo "PHP-FPM of a previous CFEngine deployment is running, shutting it down."
+    kill -TERM "$phpfpmpid"
+    sleep 5s
+    if ps -p "$phpfpmpid" >/dev/null; then
+      cf_console echo "PHP-FPM (pid $phpfpmpid) is still running. Please kill it manually before retrying. Aborting."
+      return 1
+    fi
+  fi
+
   PHP_FPM_RUNNING=$(filter_netstat_listen ":9000\\s")
   if [ -z "$PHP_FPM_RUNNING" ]; then
     return 0;
