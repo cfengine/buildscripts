@@ -1,0 +1,53 @@
+#!/bin/sh
+
+#
+# Installs the JavaScript and PHP dependencies of Mission Portal and the Nova
+# API, and compiles the styles. Does nothing unless building a nova hub.
+#
+# Needs npm, composer and lessc, which the build-in-container images provide.
+# In Jenkins, bootstrap-tarballs does this job instead.
+#
+
+. "$(dirname "$0")"/functions
+. detect-environment
+. compile-options
+
+if [ "$PROJECT" != nova ] || [ "$ROLE" != hub ]; then
+    log_debug "Not a nova hub build, skipping Mission Portal dependencies"
+    exit 0
+fi
+
+if [ -f "$BASEDIR/mission-portal/public/scripts/package.json" ]; then
+    echo "Installing npm dependencies..."
+    npm ci --prefix "$BASEDIR/mission-portal/public/scripts/"
+    echo "Building react components..."
+    npm run build --prefix "$BASEDIR/mission-portal/public/scripts/"
+    rm -rf "$BASEDIR/mission-portal/public/scripts/node_modules"
+fi
+
+if [ -f "$BASEDIR/mission-portal/composer.json" ]; then
+    echo "Installing Mission Portal PHP dependencies..."
+    (cd "$BASEDIR/mission-portal" && composer install --no-dev --ignore-platform-reqs --prefer-dist)
+fi
+
+if [ -f "$BASEDIR/nova/api/http/composer.json" ]; then
+    echo "Installing Nova API PHP dependencies..."
+    (cd "$BASEDIR/nova/api/http" && composer install --no-dev --ignore-platform-reqs --prefer-dist)
+fi
+
+if [ -f "$BASEDIR/mission-portal/public/themes/default/bootstrap/cfengine_theme.less" ]; then
+    echo "Compiling Mission Portal styles..."
+    mkdir -p "$BASEDIR/mission-portal/public/themes/default/bootstrap/compiled/css"
+    (cd "$BASEDIR/mission-portal/public/themes/default/bootstrap" &&
+        lessc --compress ./cfengine_theme.less ./compiled/css/cfengine.less.css)
+fi
+
+if [ -f "$BASEDIR/mission-portal/ldap/composer.json" ]; then
+    echo "Installing LDAP API PHP dependencies..."
+    (cd "$BASEDIR/mission-portal/ldap" && composer install --no-dev --ignore-platform-reqs --prefer-dist)
+fi
+
+# Composer falls back to git clone when GitHub's anonymous zipball
+# rate limit is hit, leaving non-reproducible .git directories in the
+# vendor tree. Strip them.
+find "$BASEDIR/mission-portal" "$BASEDIR/nova/api/http" -type d -name .git -path '*/vendor/*' -exec rm -rf {} +
