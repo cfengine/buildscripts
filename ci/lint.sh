@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
+set -e
+
 shellcheck_dirs() {
-  grep -Erl '^(#!/(bin|usr/bin)/(env )?(sh|bash))' "$1" | while read -r file; do
-      shellcheck --external-sources --source-path=build-scripts "$file"
-  done
+  local rc=0
+  while read -r file; do
+      shellcheck --external-sources --source-path=build-scripts "$file" || rc=1
+  done < <(grep -Erl '^(#!/(bin|usr/bin)/(env )?(sh|bash))' "$1")
+  return $rc
 }
 
 shellcheck_dirs build-scripts/
