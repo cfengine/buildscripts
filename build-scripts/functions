@@ -569,7 +569,7 @@ var_contains() {
 # Example:
 #   func_which gcc cc  # tries gcc first, then cc
 func_which() {
-    while [ x"$1" != x ]; do
+    while [ -n "$1" ]; do
         if command -v "$1" 2>/dev/null; then
             return 0
         fi
@@ -587,7 +587,7 @@ func_which() {
 #   $SECONDARY_PATHS - Additional directories to search
 func_whereis() {
     args="$*"
-    while [ x"$1" != x ]; do
+    while [ -n "$1" ]; do
         # First, search in PATH
         if command -v "$1" 2>/dev/null; then
             return 0
