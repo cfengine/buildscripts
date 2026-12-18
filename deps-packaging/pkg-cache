@@ -14,13 +14,13 @@
 #       jenkins-label (i.e. architecture specific) named directory, to
 #       avoid conflicts with same packages built on other systems.
 
-. $(dirname "$0")/../build-scripts/functions
+. "$(dirname "$0")"/../build-scripts/functions
 
 set -e
 #set -x                                                  # for debugging
 
 PATH=$PATH:$BASEDIR/buildscripts/deps-packaging # for cache-sftp
-MYNAME=$(basename $0)
+MYNAME=$(basename "$0")
 
 # Set to anything except "no" if you want to skip remote cache
 CACHE_IS_ONLY_LOCAL=${CACHE_IS_ONLY_LOCAL:-no}
@@ -28,7 +28,7 @@ CACHE_IS_ONLY_LOCAL=${CACHE_IS_ONLY_LOCAL:-no}
 # Check for Jenkins node label and use that as index.
 # JOB_BASE_NAME is something like label=PACKAGES_HUB_x86_64_linux_debian_7
 label=${JOB_BASE_NAME#*=}
-if [ x"$label" = x ]; then
+if [ -z "$label" ]; then
     echo "Jenkins has not assigned a LABEL to this node," \
         "you are probably building manually;" \
         "disabling remote sftp cache" 1>&2
@@ -44,10 +44,10 @@ FILES_CACHEDIR=$CACHEDIR/files
 # Make sure that we don't write directly to CACHEDIR but to the subdirs mentioned above
 unset CACHEDIR
 
-mkdir -p $PKGS_CACHEDIR
-mkdir -p $FILES_CACHEDIR
-[ -d $PKGS_CACHEDIR ] || fatal "$MYNAME: cache directory does not exist: $PKGS_CACHEDIR"
-[ -d $FILES_CACHEDIR ] || fatal "$MYNAME: cache directory does not exist: $FILES_CACHEDIR"
+mkdir -p "$PKGS_CACHEDIR"
+mkdir -p "$FILES_CACHEDIR"
+[ -d "$PKGS_CACHEDIR" ] || fatal "$MYNAME: cache directory does not exist: $PKGS_CACHEDIR"
+[ -d "$FILES_CACHEDIR" ] || fatal "$MYNAME: cache directory does not exist: $FILES_CACHEDIR"
 
 exit_usage() {
     exec >&2
@@ -83,18 +83,18 @@ rmdir_if_bogus() {
             fi
         done
 
-        [ $bogus = yes ] && [ -d "$1" ] && rm -rf "$1" || true
+        if [ $bogus = yes ] && [ -d "$1" ]; then
+            rm -rf "$1" || true
+        fi
     )
 }
-
-retval=73 # failure by default
 
 cmd=$1
 shift
 
 case "$cmd" in
 putpkg)
-    if [ x"$1" = x ] || [ x"$2" = x ] || echo "$1" | grep_q '[/ ]'; then
+    if [ -z "$1" ] || [ -z "$2" ] || echo "$1" | grep_q '[/ ]'; then
         fatal "$MYNAME $cmd:  requires one package name as argument with no slashes or spaces, and many file path arguments"
     fi
     pkgname=$1
@@ -103,63 +103,67 @@ putpkg)
     pkg_cache_dir="$PKGS_CACHEDIR/$label/$pkgname"
 
     # Remove bogus or empty dirs
-    rmdir_if_bogus $pkg_cache_dir
+    rmdir_if_bogus "$pkg_cache_dir"
 
     if [ -d "$pkg_cache_dir" ]; then
         # TODO DECIDE if it's better to force copying always
         echo "$MYNAME $cmd: Skipping because package already exists in local cache:  $pkg_cache_dir" 1>&2
     else
-        mkdir -p $pkg_cache_dir
-        cp "$@" $pkg_cache_dir/
+        mkdir -p "$pkg_cache_dir"
+        cp "$@" "$pkg_cache_dir"/
 
-        if [ $CACHE_IS_ONLY_LOCAL = no ]; then
-            cache-sftp putdir $label/$pkgname "$@"
+        if [ "$CACHE_IS_ONLY_LOCAL" = no ]; then
+            cache-sftp putdir "$label/$pkgname" "$@"
         fi
     fi
     ;;
 listpkgfiles)
-    if [ x"$1" = x ] || [ x"$2" != x ] || echo "$1" | grep_q '[/ ]'; then
+    if [ -z "$1" ] || [ -n "$2" ] || echo "$1" | grep_q '[/ ]'; then
         fatal "$MYNAME $cmd:  requires exactly one package name as argument with no slashes or spaces"
     fi
     pkgname="$1"
     pkg_cache_dir="$PKGS_CACHEDIR/$label/$pkgname"
 
     # Remove bogus or empty dirs
-    rmdir_if_bogus $pkg_cache_dir
+    rmdir_if_bogus "$pkg_cache_dir"
 
-    if [ ! -d $pkg_cache_dir ] && [ $CACHE_IS_ONLY_LOCAL = no ]; then
-        mkdir -p $pkg_cache_dir
-        cd $pkg_cache_dir
-        cache-sftp getdir $label/$pkgname
+    if [ ! -d "$pkg_cache_dir" ] && [ "$CACHE_IS_ONLY_LOCAL" = no ]; then
+        mkdir -p "$pkg_cache_dir"
+        cd "$pkg_cache_dir"
+        cache-sftp getdir "$label/$pkgname"
         cd - >/dev/null
     fi
 
-    rmdir_if_bogus $pkg_cache_dir
+    rmdir_if_bogus "$pkg_cache_dir"
 
-    [ -d $pkg_cache_dir ] && echo $pkg_cache_dir/* || true
+    if [ -d "$pkg_cache_dir" ]; then
+        echo "$pkg_cache_dir"/*
+    fi
     ;;
 putfile)
-    cp $1 $FILES_CACHEDIR
+    cp "$1" "$FILES_CACHEDIR"
 
-    if [ $CACHE_IS_ONLY_LOCAL = no ]; then
-        cache-sftp putfile $1
+    if [ "$CACHE_IS_ONLY_LOCAL" = no ]; then
+        cache-sftp putfile "$1"
     fi
     ;;
 listfile)
-    if [ x"$1" = x ] || [ x"$2" != x ] || echo "$1" | grep_q /; then
+    if [ -z "$1" ] || [ -n "$2" ] || echo "$1" | grep_q /; then
         fatal "$MYNAME $cmd:  requires exactly one file name as argument with no slashes"
     fi
     filename="$1"
 
-    rm_if_empty $FILES_CACHEDIR/$filename
+    rm_if_empty "$FILES_CACHEDIR/$filename"
 
-    if [ ! -f $FILES_CACHEDIR/$filename ] && [ $CACHE_IS_ONLY_LOCAL = no ]; then
-        cd $FILES_CACHEDIR/
+    if [ ! -f "$FILES_CACHEDIR/$filename" ] && [ "$CACHE_IS_ONLY_LOCAL" = no ]; then
+        cd "$FILES_CACHEDIR"/
         cache-sftp getfile "$filename"
         cd - >/dev/null
     fi
 
-    [ -f $FILES_CACHEDIR/$filename ] && echo $FILES_CACHEDIR/$filename || true
+    if [ -f "$FILES_CACHEDIR/$filename" ]; then
+        echo "$FILES_CACHEDIR/$filename"
+    fi
     ;;
 keep_newest)
     case "$1" in
@@ -167,14 +171,16 @@ keep_newest)
         "$MYNAME $cmd requires only one argument, must be a number, but got:  $1" ;;
     esac
 
-    number=$(expr $1 + 1)
+    number=$(($1 + 1))
 
-    cd $FILES_CACHEDIR/
-    for f in $(ls -t | sed -n $number,'$'p); do
+    cd "$FILES_CACHEDIR"/
+    # shellcheck disable=SC2012 # ls is needed to sort by time
+    for f in $(ls -t | sed -n "$number"',$p'); do
         if [ ! -f "$f" ]; then
             log_info "$MYNAME $cmd: skipping invalid file:  $f"
         else
-            if $(ls -tu | head -$number | grep_q "$f"); then
+            # shellcheck disable=SC2012 # ls is needed to sort by time
+            if ls -tu | head -"$number" | grep_q "$f"; then
                 log_info "$MYNAME $cmd: skipping file because it has been recently accessed:  $f"
             else
                 log_info "$MYNAME $cmd: deleting file:  $f"
@@ -184,12 +190,14 @@ keep_newest)
     done
     cd - >/dev/null
 
-    cd $PKGS_CACHEDIR/$label/
-    for f in $(ls -t | sed -n $number,'$'p); do
+    cd "$PKGS_CACHEDIR/$label"/
+    # shellcheck disable=SC2012 # ls is needed to sort by time
+    for f in $(ls -t | sed -n "$number"',$p'); do
         if [ ! -d "$f" ] || [ "$f" = "." ] || [ "$f" = ".." ] || var_contains f /; then
             log_info "$MYNAME $cmd: skipping invalid directory:  $f"
         else
-            if $(ls -tu | head -$number | grep_q "$f"); then
+            # shellcheck disable=SC2012 # ls is needed to sort by time
+            if ls -tu | head -"$number" | grep_q "$f"; then
                 log_info "$MYNAME $cmd: skipping directory because it has been recently accessed:  $f"
             else
                 log_info "$MYNAME $cmd: deleting directory:  $f"
