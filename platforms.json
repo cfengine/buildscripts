@@ -16,14 +16,14 @@
     "image_name": "cfengine-builder-ubuntu-22",
     "image_version": "20261213T002207Z",
     "base_image": "ubuntu:22.04",
-    "base_image_sha": "sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+    "base_image_sha": "sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f",
     "dockerfile": "Dockerfile.debian"
   },
   "ubuntu-24": {
     "image_name": "cfengine-builder-ubuntu-24",
     "image_version": "20261213T002207Z",
     "base_image": "ubuntu:24.04",
-    "base_image_sha": "sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+    "base_image_sha": "sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
     "dockerfile": "Dockerfile.debian"
   },
   "ubuntu-26": {
@@ -44,14 +44,14 @@
     "image_name": "cfengine-builder-debian-12",
     "image_version": "20261213T002210Z",
     "base_image": "debian:12",
-    "base_image_sha": "sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75",
+    "base_image_sha": "sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6",
     "dockerfile": "Dockerfile.debian"
   },
   "debian-13": {
     "image_name": "cfengine-builder-debian-13",
     "image_version": "20261213T002208Z",
     "base_image": "debian:13",
-    "base_image_sha": "sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2",
+    "base_image_sha": "sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c",
     "dockerfile": "Dockerfile.debian"
   },
   "rhel-7": {
@@ -100,7 +100,7 @@
     "image_name": "cfengine-builder-ubuntu-24-mingw",
     "image_version": "20261213T002203Z",
     "base_image": "ubuntu:24.04",
-    "base_image_sha": "sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+    "base_image_sha": "sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
     "dockerfile": "Dockerfile.mingw",
     "cross_target": "x64-mingw",
     "architectures": [
