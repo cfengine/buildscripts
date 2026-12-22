@@ -141,7 +141,7 @@ File `install-dependencies` and the relevant subdirectories in `deps-packaging` 
 | [OpenLDAP](https://www.openldap.org/software/download/OpenLDAP/openldap-release/) | 2.7.2  | 2.7.2  | 2.7.2  | Enterprise agent only    |
 | [OpenSSL](https://openssl.org/)                                                   | 3.6.5  | 3.6.5  | 4.1.1  |                          |
 | [PCRE](https://www.pcre.org/)                                                     | -      | -      | -      |                          |
-| [PCRE2](https://github.com/PCRE2Project/pcre2/releases/)                          | 10.49  | 10.49  | 10.50  |                          |
+| [PCRE2](https://github.com/PCRE2Project/pcre2/releases/)                          | 10.49  | 10.50  | 10.50  |                          |
 | [pthreads-w32](https://sourceware.org/pub/pthreads-win32/)                        | 2-9-1  | 2-9-1  | 2-9-1  | Windows Enterprise agent |
 | [SASL2](https://www.cyrusimap.org/sasl/)                                          | 2.1.28 | 2.1.28 | 2.1.28 | Solaris Enterprise agent |
 | [zlib](https://www.zlib.net/)                                                     | 1.4    | 1.4    | 1.4    |                          |
@@ -159,7 +159,7 @@ File `install-dependencies` and the relevant subdirectories in `deps-packaging` 
 | [apr-util](https://apr.apache.org/)                 | 1.6.6  | 1.6.6  | 1.6.6  |
 | [Git](https://www.kernel.org/pub/software/scm/git/) | 2.56.1 | 2.56.1 | 2.56.1 |
 | [libexpat](https://libexpat.github.io/)             | 2.11.0 | 2.11.0 | 2.11.0 |
-| [PHP](https://php.net/)                             | 8.3.37 | 8.5.13 | 8.6.1  |
+| [PHP](https://php.net/)                             | 8.3.37 | 8.5.14 | 8.6.1  |
 | [PostgreSQL](https://www.postgresql.org/)           | 16.16  | 18.7   | 19.0   |
 | [nghttp2](https://nghttp2.opg/)                     | -      | 1.71.0 | 1.71.0 |
 | [rsync](https://download.samba.org/pub/rsync/)      | 3.5.2  | 3.5.2  | 3.5.2  |
