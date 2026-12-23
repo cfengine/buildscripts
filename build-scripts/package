@@ -221,12 +221,27 @@ rpm | lpp)
         log_debug "SELinux policy version: $SELINUX_POLICY_VERSION"
     fi
 
+    if [ "$PACKAGING" = rpm ]; then
+        # The specs disable automatic requirements, so find the minimum glibc our
+        # binaries need: the highest symbol version they use, for example
+        # libc.so.6(GLIBC_2.35)(64bit). Not "glibc >= 2.35", because RHEL adds
+        # newer symbols to glibc without changing its version.
+        GLIBC_REQUIREMENT=$(find "$BUILDPREFIX" "$BASEDIR/cfengine/dist" -type f |
+            /usr/lib/rpm/find-requires | grep '^libc\.so\.6(GLIBC_[0-9]' | sort -V | tail -n 1)
+        if [ -z "$GLIBC_REQUIREMENT" ]; then
+            log_error "Unable to determine required glibc version"
+            exit 1
+        fi
+        log_debug "Required glibc: $GLIBC_REQUIREMENT"
+    fi
+
     # Generate RPM spec file from template, substituting version info and scripts
     log_debug "Generating spec file: $SPEC"
     sed \
         -e "s/@@VERSION@@/$RPM_VERSION/g" \
         -e "s/@@RELEASE@@/$safe_prefix$RPM_RELEASE/g" \
         -e "s/@@SELINUX_POLICY_VERSION@@/$SELINUX_POLICY_VERSION/g" \
+        -e "s/@@GLIBC_REQUIREMENT@@/$GLIBC_REQUIREMENT/g" \
         -e "/^%pre\$/r $PREINSTALL" \
         -e "/^%post\$/r $POSTINSTALL" \
         -e "/^%preun\$/r $PREREMOVE" \
