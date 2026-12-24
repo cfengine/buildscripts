@@ -23,6 +23,9 @@ Recommends: gzip
 Requires: selinux-policy >= @@SELINUX_POLICY_VERSION@@
 %endif
 
+# AutoReqProv is off, so require the minimum glibc our binaries need
+Requires: @@GLIBC_REQUIREMENT@@
+
 AutoReqProv: no
 
 %if %{?with_debugsym}%{!?with_debugsym:0}
