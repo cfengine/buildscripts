@@ -129,6 +129,19 @@ def containerBuild(String subdir, String opts, List repos, Map revs) {
     }
   }
 
+  // Replaces the libntech submodule core pins with LIBNTECH_REV.
+  if (revs['libntech']) {
+    dir('src/core/libntech') {
+      deleteDir()
+      checkout([$class: 'GitSCM',
+                branches: [[name: revs['libntech']]],
+                userRemoteConfigs: [[url: 'git@github.com:NorthernTechHQ/libntech.git',
+                                     credentialsId: 'jenkins-github',
+                                     refspec: refspec()]],
+                extensions: [[$class: 'CloneOption', shallow: false, noTags: false, timeout: 30]]])
+    }
+  }
+
   def cacheDir = '/home/jenkins/cfengine-build-cache'
   def buildType = params.RELEASE_BUILD ? 'RELEASE' : 'DEBUG'
   if (params.EXPLICIT_VERSION?.trim()) { opts += " --version '${params.EXPLICIT_VERSION.trim()}'" }
@@ -192,6 +205,7 @@ pipeline {
            description: 'The branch to build the repos whose revision is empty from.')
     string(name: 'BUILDSCRIPTS_REV', defaultValue: '', description: 'Use NUMBER for a pull request, or pull/NUMBER/merge, or tag:SOME_TAG, or a branch or commit. Leave empty for BASE_BRANCH.')
     string(name: 'CORE_REV', defaultValue: '', description: 'Use NUMBER for a pull request, or pull/NUMBER/merge, or tag:SOME_TAG, or a branch or commit. Leave empty for BASE_BRANCH.')
+    string(name: 'LIBNTECH_REV', defaultValue: '', description: 'Use NUMBER for a pull request, or pull/NUMBER/merge, or tag:SOME_TAG, or a branch or commit. Leave empty for the commit core pins.')
     string(name: 'MASTERFILES_REV', defaultValue: '', description: 'Use NUMBER for a pull request, or pull/NUMBER/merge, or tag:SOME_TAG, or a branch or commit. Leave empty for BASE_BRANCH.')
     string(name: 'ENTERPRISE_REV', defaultValue: '', description: 'Use NUMBER for a pull request, or pull/NUMBER/merge, or tag:SOME_TAG, or a branch or commit. Leave empty for BASE_BRANCH.')
     string(name: 'NOVA_REV', defaultValue: '', description: 'Use NUMBER for a pull request, or pull/NUMBER/merge, or tag:SOME_TAG, or a branch or commit. Leave empty for BASE_BRANCH.')
@@ -234,6 +248,12 @@ pipeline {
           repos.each { repo ->
             revs[repo] = revFor(repo)
             echo "${repo}: ${revs[repo]}"
+          }
+
+          // libntech is a submodule of core. Only override core's pin if asked.
+          if (params.LIBNTECH_REV?.trim()) {
+            revs['libntech'] = normalizeRev(params.LIBNTECH_REV.trim())
+            echo "libntech: ${revs['libntech']}"
           }
 
           currentBuild.description = "${params.PROJECT} @ ${revs['core']}: ${labels.size()} labels"
