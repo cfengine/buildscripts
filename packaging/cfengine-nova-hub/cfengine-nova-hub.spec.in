@@ -47,6 +47,9 @@ BuildRequires: python3-rpm-macros
 BuildRequires: platform-python-devel
 %endif
 
+# AutoReqProv is off, so require the minimum glibc our binaries need
+Requires: @@GLIBC_REQUIREMENT@@
+
 AutoReqProv: no
 
 %if %{?with_debugsym}%{!?with_debugsym:0}
