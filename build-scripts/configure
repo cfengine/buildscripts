@@ -56,6 +56,12 @@ done
 case "$DEPS" in
 *pthreads-w32*)
     var_append ARGS "--with-pthreads=$P"
+    # Link pthreads-w32, not MinGW's winpthreads (headers are from pthreads-w32)
+    export PTHREAD_LIBS="-lpthreadGC2"
+    # winpthreads is still needed for clock_gettime() and nanosleep(). Configure
+    # prepends to LIBS, so this ends up after -lpthreadGC2. libtool keeps only
+    # the last copy of a library, so it must also come last on the link line.
+    export LIBS="-lpthread"
     ;;
 esac
 
