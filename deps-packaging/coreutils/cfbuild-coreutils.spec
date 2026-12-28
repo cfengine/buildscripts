@@ -1,4 +1,4 @@
-%define coreutils_version 9.12
+%define coreutils_version 9.13
 
 Summary: CFEngine Build Automation -- coreutils (date)
 Name: cfbuild-coreutils

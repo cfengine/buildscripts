@@ -17,7 +17,7 @@ install_rust() {
   # Windows is the only cross-compilation target, and only on MinGW build
   # hosts, so the caller passes "x86_64-pc-windows-gnu" as an argument there.
   baseurl="https://static.rust-lang.org/dist"
-  version=1.100.1
+  version=1.101.0
   prefix=/opt/rust
   extra_targets="$@"
 
@@ -28,24 +28,24 @@ install_rust() {
   if uname -m | grep aarch64; then
     host=aarch64-unknown-linux-gnu
     # checksum from $baseurl/rustc-${version}-aarch64-unknown-linux-gnu.tar.gz.sha256
-    rustc_sha=c7d99abaedc213b0d0f2671d1fab706547e54f88f1682d62d777f2cca80fd751
+    rustc_sha=2a86197efb0e64a15d660a7ac3b0cd9692ce587dde46b312fa382ced6e815a80
     # checksum from $baseurl/cargo-${version}-aarch64-unknown-linux-gnu.tar.gz.sha256
-    cargo_sha=f5093f119f1390caea4acbc7d97476e53b88f959964ebfe57718773c7ed693b7
+    cargo_sha=c7dba92f269b2f21f8fb0d3448c1eb2dbc09c00e898c4eada52cf97b3fe965db
   else
     host=x86_64-unknown-linux-gnu
     # checksum from $baseurl/rustc-${version}-x86_64-unknown-linux-gnu.tar.gz.sha256
-    rustc_sha=11c38d8d8e935a7ad871227d51053eb7f8d0a9e3c998b6f500d7ad35eb4120d9
+    rustc_sha=497c0839ffd7eefce34383e5f49b4eaed0d5b628f07dbf2d83949973210fae56
     # checksum from $baseurl/cargo-${version}-x86_64-unknown-linux-gnu.tar.gz.sha256
-    cargo_sha=965d154ea193f8f446482b627bf636690923ea05acebc95a54ffc9545065ed96
+    cargo_sha=ce12b77796b5b23e6acde90bf349c5b60784eafedbcbfbcf49c45de8b8335cdc
   fi
 
   # rust-std checksums per target. These are host-architecture independent.
   # checksum from $baseurl/rust-std-${version}-x86_64-unknown-linux-gnu.tar.gz.sha256
-  std_x86_64_linux_sha=ceaa1fd4662ec04a1d3008f3d4bfe9f781773ae6e25eedb3419b348a72a9db40
+  std_x86_64_linux_sha=fe004d41e7f51c02ab140c5f1e0ce0fbed7a35d616a5161db7d412411ac8e639
   # checksum from $baseurl/rust-std-${version}-aarch64-unknown-linux-gnu.tar.gz.sha256
-  std_aarch64_linux_sha=49d26d5591cb129588397dfb4fd3156206a9f5ab8323bb189533536f0fc88ba0
+  std_aarch64_linux_sha=d6bdb326c46870974f3fdadc990a6ee6aeba72214a9c640d9a4b1025a5f8d9ee
   # checksum from $baseurl/rust-std-${version}-x86_64-pc-windows-gnu.tar.gz.sha256
-  std_x86_64_windows_sha=49923c3f324b2aec63e5bfc0da27f7c8481b07ea08814eb06ace468e5ad55915
+  std_x86_64_windows_sha=ad659fcd7efa25f0507ecc1c41333c515760a2231d4d81330dd682ecf3135e4e
 
   # Download, verify, extract and install a single component tarball, then
   # remove both the tarball and its extracted tree before moving on.
