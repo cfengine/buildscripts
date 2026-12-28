@@ -1,4 +1,4 @@
-%define git_version 2.56.1
+%define git_version 2.98.0
 
 Summary: CFEngine Build Automation -- git
 Name: cfbuild-git

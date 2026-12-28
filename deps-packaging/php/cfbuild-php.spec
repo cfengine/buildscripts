@@ -1,4 +1,4 @@
-%define php_version 8.3.37
+%define php_version 8.3.38
 
 Summary: CFEngine Build Automation -- php
 Name: cfbuild-php
